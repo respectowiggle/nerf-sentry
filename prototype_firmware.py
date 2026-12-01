@@ -13,19 +13,24 @@ MOTOR_IN1 = 17
 MOTOR_IN2 = 27
 MOTOR_ENA = 22
 
+# L298N – Actuator (Output 2 / IN3 & IN4 + ENB)
+ACT_IN3   = 23
+ACT_IN4   = 24
+ACT_ENB   = 25   # PWM pin for speed control
+
 PWM_FREQ  = 1000  # Hz
 
 # ─────────────────────────────────────────────────────────────
 #  TRACKING CONFIGURATION
 # ─────────────────────────────────────────────────────────────
 
-TARGET_NAME          = "Alice"   # name of the person to track
-CONFIDENCE_THRESHOLD = 80.0      # LBPH max distance (lower = stricter)
+TARGET_NAME          = "Kenneth"   # name of the person to track
+CONFIDENCE_THRESHOLD = 100.0      # LBPH max distance (lower = stricter)
 DEADZONE_PX          = 30        # pixels from centre before motor stops
-SPEED_FAST           = 70        # % duty cycle when face is far from centre
-SPEED_SLOW           = 40        # % duty cycle when face is close to centre
+SPEED_FAST           = 50        # % duty cycle when face is far from centre
+SPEED_SLOW           = 20        # % duty cycle when face is close to centre
 FAST_THRESHOLD_PX    = 100       # pixel offset before switching to fast speed
-LOST_TIMEOUT_S       = 2.0       # seconds before motor stops after losing face
+LOST_TIMEOUT_S       = 0       # seconds before motor stops after losing face
 LOST_FRAME_THRESHOLD = 10        # frames without face before starting lost timer
 
 # ─────────────────────────────────────────────────────────────
@@ -84,6 +89,30 @@ def motor_set(direction: str, speed: int):
         GPIO.output(MOTOR_IN1, GPIO.LOW)
         GPIO.output(MOTOR_IN2, GPIO.LOW)
         motor_pwm.ChangeDutyCycle(0)
+
+def actuator_set(direction: str):
+
+    if direction == 'forward':
+        GPIO.output(ACT_IN3, GPIO.HIGH)
+        GPIO.output(ACT_IN4, GPIO.LOW)
+        GPIO.output(ACT_ENB, GPIO.HIGH)
+    elif direction == 'backward': 
+        GPIO.output(ACT_IN3, GPIO.LOW)
+        GPIO.output(ACT_IN4, GPIO.HIGH)
+        GPIO.output(ACT_ENB, GPIO.HIGH)
+    else:
+        GPIO.output(ACT_IN3, GPIO.LOW)
+        GPIO.output(ACT_IN4, GPIO.LOW)
+        GPIO.output(ACT_ENB, GPIO.LOW)
+
+
+def fire():
+    actuator_set('off')
+    actuator_set('forward')
+    time.sleep(5)
+    actuator_set('backward')
+    time.sleep(5)
+    actuator_set('off')
 
 # ─────────────────────────────────────────────────────────────
 #  FACE DETECTOR + RECOGNIZER
@@ -258,6 +287,7 @@ def run_tracking():
                     # Face is centred — stop motor
                     motor_set('stop', 0)
                     state = State.CENTERED
+                    fire()
 
                 else:
                     # Choose speed based on how far off-centre the face is
